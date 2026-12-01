@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>115學年度第二次段考儀表板</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Instrument+Sans:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        html, body, #root {
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            background-color: #FAF8F4;
+            color: #4A3F30;
+            font-family: 'Instrument Sans', sans-serif;
+        }
+        .font-fraunces { font-family: 'Fraunces', serif; }
+        .font-instrument { font-family: 'Instrument Sans', sans-serif; }
+        
+        .card-surface {
+            background: rgba(255, 253, 249, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(237, 232, 224, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(26, 18, 9, 0.03), inset 0 1px 0 rgba(255,255,255,1);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-surface:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 48px -12px rgba(26, 18, 9, 0.08), inset 0 1px 0 rgba(255,255,255,1);
+        }
+        
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up {
+            opacity: 0;
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #EDE8E0; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- 內建精緻 SVG 圖示 (零外部套件依賴，保證不報錯) ---
+        const IconClock = ({ size = 14, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const IconCalendar = ({ size = 22, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        );
+        const IconUsers = ({ size = 22, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        );
+        const IconSettings = ({ size = 16, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        );
+        const IconCheck = ({ size = 20, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>
+        );
+        const IconX = ({ size = 22, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        );
+        const IconAlert = ({ size = 15, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        );
+        const IconSparkles = ({ size = 36, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+        );
+
+        // --- 設定檔與靜態資料 (115學年度第1學期第2次段考 - 12月2日 星期三) ---
+        const EXAM_DATE = '2026-12-02';
+
+        const PERIOD_TIMES = [
+            { id: 1, start: '08:10:00', end: '08:55:00' },
+            { id: 2, start: '09:10:00', end: '09:55:00' },
+            { id: 3, start: '10:10:00', end: '10:55:00' },
+            { id: 4, start: '11:10:00', end: '11:55:00' },
+            { id: 5, start: '13:10:00', end: '13:55:00' },
+            { id: 6, start: '14:10:00', end: '14:55:00' },
+            { id: 7, start: '15:10:00', end: '15:55:00' },
+        ];
+
+        const SCHEDULE_DATA = [
+            { period: 1, name: '英文' },
+            { period: 2, name: '自習' },
+            { period: 3, name: '數學' },
+            { period: 4, name: '自習' },
+            { period: 5, name: '社會' },
+            { period: 6, name: '自習' },
+            { period: 7, name: '國文' },
+        ];
+
+        const LEAVE_TYPES = ['正常', '事假', '病假', '公假', '喪假', '曠課', '遲到'];
+
+        // 有效座號列表 (1~31號，排除 7、12~20、22 號)
+        const VALID_SEAT_NUMBERS = [
+            1, 2, 3, 4, 5, 6, 
+            8, 9, 10, 11, 
+            21, 
+            23, 24, 25, 26, 27, 28, 29, 30, 31
+        ];
+
+        function App() {
+            const [mounted, setMounted] = useState(false);
+            const [now, setNow] = useState(new Date());
+            const [isModalOpen, setIsModalOpen] = useState(false);
+
+            const [students, setStudents] = useState(() => {
+                return VALID_SEAT_NUMBERS.map(id => ({ id, status: '正常', isEmpty: false }));
+            });
+
+            useEffect(() => {
+                setMounted(true);
+                const timer = setInterval(() => setNow(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+
+            const activeSchedule = useMemo(() => {
+                return SCHEDULE_DATA.map(subject => {
+                    const pInfo = PERIOD_TIMES.find(p => p.id === subject.period);
+                    const startDateTime = new Date(EXAM_DATE + 'T' + pInfo.start);
+                    const endDateTime = new Date(EXAM_DATE + 'T' + pInfo.end);
+                    
+                    return {
+                        ...subject,
+                        startTime: pInfo.start.substring(0, 5),
+                        endTime: pInfo.end.substring(0, 5),
+                        startObj: startDateTime,
+                        endObj: endDateTime,
+                        isFinished: now > endDateTime,
+                        isActive: now >= startDateTime && now <= endDateTime
+                    };
+                });
+            }, [now]);
+
+            const currentStatus = useMemo(() => {
+                const activeSubject = activeSchedule.find(s => s.isActive);
+                if (activeSubject) return activeSubject.name;
+                if (now < activeSchedule[0].startObj) return "準備中 / 早自習";
+                if (now > activeSchedule[activeSchedule.length - 1].endObj) return "本日考試已結束";
+                return "下課休息時間";
+            }, [activeSchedule, now]);
+
+            const attendanceSummary = useMemo(() => {
+                const valid = students.filter(s => !s.isEmpty);
+                return {
+                    expected: valid.length,
+                    absent: valid.filter(s => s.status !== '正常').length,
+                    list: valid.filter(s => s.status !== '正常')
+                };
+            }, [students]);
+
+            const handleStudentChange = (id, field, value) => {
+                setStudents(prev => prev.map(s => {
+                    if (s.id === id) {
+                        const updated = { ...s, [field]: value };
+                        if (field === 'isEmpty' && value === true) updated.status = '正常';
+                        return updated;
+                    }
+                    return s;
+                }));
+            };
+
+            if (!mounted) return null;
+
+            return (
+                <div className="min-h-screen bg-[#FAF8F4] text-[#4A3F30] p-4 sm:p-8 lg:p-10 flex flex-col relative overflow-hidden">
+                    <div className="max-w-[1500px] mx-auto w-full flex-1 flex flex-col">
+                        
+                        {/* 頂部標題 */}
+                        <header className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end animate-fade-up z-10" style={{ animationDelay: '50ms' }}>
+                            <div>
+                                <div className="flex items-center gap-2 mb-2">
+                                    <span className="bg-[#FDF0EC] text-[#D4654A] font-instrument text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border border-[#F5C4B5]">
+                                        Live • 115學年度第1學期
+                                    </span>
+                                </div>
+                                <h1 className="font-fraunces text-3xl md:text-4xl text-[#1A1209] font-medium tracking-tight">
+                                    115學年度 <span className="italic text-[#D4654A]">第二次段考</span>
+                                </h1>
+                            </div>
+                            <div className="font-instrument text-[#8C7D6B] text-sm font-medium mt-2 sm:mt-0">
+                                {now.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+                            </div>
+                        </header>
+
+                        {/* 中央超大數字時鐘 Hero 區塊 */}
+                        <div className="card-surface overflow-hidden relative animate-fade-up p-6 sm:p-10 mb-6 z-10" style={{ animationDelay: '100ms' }}>
+                            <div className="absolute -top-16 left-1/4 w-80 h-80 rounded-full blur-[70px] opacity-40 mix-blend-multiply pointer-events-none" style={{ backgroundColor: '#F8D4A3' }}></div>
+                            <div className="absolute -bottom-20 right-1/4 w-96 h-96 rounded-full blur-[80px] opacity-25 pointer-events-none" style={{ backgroundColor: '#E8913A' }}></div>
+                            
+                            <div className="relative z-10 flex flex-col items-center justify-center text-center">
+                                <div className="font-instrument uppercase tracking-[0.2em] text-xs font-bold text-[#E8913A] mb-2 flex items-center gap-2">
+                                    <IconClock size={16} /> Current Time
+                                </div>
+                                
+                                {/* 超大置中數字時鐘 */}
+                                <div className="font-fraunces text-7xl sm:text-8xl md:text-[7.5rem] lg:text-[9rem] text-[#1A1209] tracking-tighter leading-none my-2 select-none">
+                                    {now.toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                                </div>
+
+                                {/* 目前狀態膠囊 */}
+                                <div className="mt-4 inline-flex items-center gap-3 bg-white/80 backdrop-blur-md border border-[#EDE8E0] px-6 py-2.5 rounded-full shadow-sm">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#D4654A] animate-pulse"></span>
+                                    <span className="font-instrument text-xs font-bold tracking-widest uppercase text-[#8C7D6B]">目前考科 / 狀態：</span>
+                                    <span className="font-fraunces text-xl sm:text-2xl text-[#1A1209] font-medium">{currentStatus}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 核心雙欄佈局 (考程與出缺席並排) */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 z-10">
+                            
+                            {/* 左欄：今日考程 To-Do 列表 */}
+                            <div className="lg:col-span-7 flex flex-col">
+                                <div className="card-surface flex-1 flex flex-col animate-fade-up min-h-[380px]" style={{ animationDelay: '180ms' }}>
+                                    <div className="px-8 py-5 border-b border-[#EDE8E0] flex justify-between items-center bg-gradient-to-r from-transparent to-[#FDF0EC]/30">
+                                        <h2 className="font-fraunces text-2xl text-[#1A1209] flex items-center gap-2.5">
+                                            <IconCalendar size={22} className="text-[#D4654A]" />
+                                            今日考程
+                                        </h2>
+                                        <div className="bg-white px-4 py-1.5 rounded-full border border-[#EDE8E0] text-[13px] font-instrument font-bold text-[#D4654A] shadow-sm">
+                                            12/2 (星期三)
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="p-4 flex-1 overflow-y-auto custom-scroll">
+                                        {activeSchedule.map((s) => (
+                                            <div 
+                                                key={s.period} 
+                                                className={"flex items-center p-3.5 mx-2 my-1.5 rounded-[16px] transition-all duration-500 " + (
+                                                    s.isFinished ? "opacity-40 grayscale bg-transparent hover:bg-black/5" : 
+                                                    s.isActive ? "bg-gradient-to-r from-[#EDF1FB] to-white border border-[#B3C3EE]/50 shadow-[0_4px_12px_rgba(58,95,196,0.05)] transform scale-[1.01]" : 
+                                                    "hover:bg-[#FAF8F4] border border-transparent"
+                                                )}
+                                            >
+                                                <div className={"w-16 text-center font-instrument text-[13px] font-bold tracking-wide " + (s.isActive ? "text-[#3A5FC4]" : "text-[#8C7D6B]")}>
+                                                    第 {s.period} 節
+                                                </div>
+                                                <div className={"w-36 text-center font-instrument text-sm " + (s.isFinished ? "line-through text-[#8C7D6B]" : "text-[#4A3F30] font-medium")}>
+                                                    {s.startTime} - {s.endTime}
+                                                </div>
+                                                <div className={"flex-grow font-fraunces text-xl pl-4 " + (
+                                                    s.isFinished ? "line-through text-[#8C7D6B]" : 
+                                                    s.isActive ? "text-[#3A5FC4] font-medium" : "text-[#1A1209]"
+                                                )}>
+                                                    {s.name}
+                                                </div>
+                                                <div className="w-12 flex justify-end">
+                                                    {s.isFinished && <IconCheck size={20} className="text-[#4A8B6F]" />}
+                                                    {s.isActive && (
+                                                        <div className="relative flex items-center justify-center">
+                                                            <div className="absolute w-4 h-4 bg-[#3A5FC4]/20 rounded-full animate-ping"></div>
+                                                            <div className="relative w-2.5 h-2.5 bg-[#3A5FC4] rounded-full"></div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 右欄：出缺席管理 */}
+                            <div className="lg:col-span-5 flex flex-col">
+                                <div className="card-surface p-8 animate-fade-up relative overflow-hidden flex flex-col h-full" style={{ animationDelay: '240ms' }}>
+                                    <div className="absolute top-0 right-0 w-48 h-48 rounded-full blur-[50px] opacity-30 pointer-events-none" style={{ backgroundColor: '#B3D8C6' }}></div>
+                                    
+                                    <div className="flex justify-between items-center mb-8 relative z-10">
+                                        <h2 className="font-fraunces text-2xl text-[#1A1209] flex items-center gap-2.5">
+                                            <IconUsers size={22} className="text-[#4A8B6F]" />
+                                            出缺席統計
+                                        </h2>
+                                        <button 
+                                            onClick={() => setIsModalOpen(true)}
+                                            className="font-instrument flex items-center gap-1.5 bg-white border border-[#EDE8E0] hover:border-[#4A8B6F] hover:text-[#4A8B6F] hover:shadow-md text-[#4A3F30] px-4 py-2 rounded-xl text-sm font-medium transition-all"
+                                        >
+                                            <IconSettings size={16} />
+                                            <span>管理名單</span>
+                                        </button>
+                                    </div>
+
+                                    {/* 統計方塊 */}
+                                    <div className="grid grid-cols-2 gap-5 mb-8 relative z-10">
+                                        <div className="bg-gradient-to-br from-[#EDF5F1] to-white rounded-[20px] p-6 border border-[#B3D8C6]/60 text-center shadow-sm">
+                                            <span className="font-instrument text-[11px] font-bold tracking-widest uppercase text-[#4A8B6F] block mb-2">應到人數</span>
+                                            <span className="font-fraunces text-5xl text-[#1A1209] block">{attendanceSummary.expected}</span>
+                                        </div>
+                                        <div className={"rounded-[20px] p-6 border text-center transition-all duration-300 shadow-sm " + (attendanceSummary.absent > 0 ? "bg-gradient-to-br from-[#FDF0EC] to-white border-[#F5C4B5]" : "bg-white border-[#EDE8E0]")}>
+                                            <span className={"font-instrument text-[11px] font-bold tracking-widest uppercase block mb-2 " + (attendanceSummary.absent > 0 ? "text-[#D4654A]" : "text-[#8C7D6B]")}>未到人數</span>
+                                            <span className={"font-fraunces text-5xl block " + (attendanceSummary.absent > 0 ? "text-[#D4654A]" : "text-[#1A1209]")}>{attendanceSummary.absent}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* 缺席名單 */}
+                                    <div className="flex-1 bg-white/60 backdrop-blur-sm rounded-[20px] border border-[#EDE8E0] p-6 relative z-10 flex flex-col">
+                                        <h3 className="font-instrument text-[12px] font-bold tracking-widest uppercase text-[#8C7D6B] mb-5 flex items-center gap-1.5 border-b border-[#EDE8E0] pb-3">
+                                            <IconAlert size={15} /> Absent List
+                                        </h3>
+                                        
+                                        <div className="flex-1 overflow-y-auto custom-scroll pr-2">
+                                            {attendanceSummary.absent > 0 ? (
+                                                <div className="flex flex-wrap gap-3">
+                                                    {attendanceSummary.list.map(s => (
+                                                        <div key={s.id} className="bg-white border border-[#F5C4B5] text-[#D4654A] px-3.5 py-2 rounded-xl text-sm shadow-[0_2px_8px_rgba(212,101,74,0.08)] flex items-center gap-2.5 animate-fade-up">
+                                                            <span className="font-fraunces font-bold text-base">{s.id.toString().padStart(2, '0')}</span>
+                                                            <span className="w-[1.5px] h-3.5 bg-[#F5C4B5] rounded-full"></span>
+                                                            <span className="font-instrument font-medium">{s.status}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <div className="h-full flex flex-col items-center justify-center text-[#8C7D6B] opacity-70">
+                                                    <IconSparkles size={36} className="mb-3 text-[#4A8B6F]" />
+                                                    <p className="font-instrument text-sm font-medium">目前全員出席，狀況良好</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {/* 落款 Footer */}
+                        <footer className="mt-8 mb-2 text-center text-[#8C7D6B] font-instrument text-sm font-medium tracking-wide animate-fade-up" style={{ animationDelay: '300ms' }}>
+                            made by Terry L.
+                        </footer>
+                    </div>
+
+                    {/* 設定 Modal */}
+                    {isModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1A1209]/30 backdrop-blur-md">
+                            <div className="bg-[#FFFDF9] border border-[#EDE8E0] rounded-[24px] w-full max-w-xl max-h-[85vh] flex flex-col shadow-[0_24px_64px_-12px_rgba(26,18,9,0.2)] animate-fade-up" style={{ animationDelay: '0ms' }}>
+                                
+                                <div className="px-8 py-6 border-b border-[#EDE8E0] flex justify-between items-center bg-white/50">
+                                    <h3 className="font-fraunces text-2xl text-[#1A1209]">設定缺曠與空號</h3>
+                                    <button 
+                                        onClick={() => setIsModalOpen(false)} 
+                                        className="text-[#8C7D6B] hover:text-[#D4654A] transition-colors p-1.5 hover:bg-[#FDF0EC] rounded-full"
+                                    >
+                                        <IconX size={22} />
+                                    </button>
+                                </div>
+
+                                <div className="p-6 overflow-y-auto flex-grow custom-scroll">
+                                    <div className="grid grid-cols-12 gap-3 font-instrument text-[11px] font-bold tracking-widest uppercase text-[#8C7D6B] mb-4 px-3">
+                                        <div className="col-span-3 text-center">座號</div>
+                                        <div className="col-span-6">狀態設定</div>
+                                        <div className="col-span-3 text-center">設為空號</div>
+                                    </div>
+                                    
+                                    <div className="space-y-2.5">
+                                        {students.map((student) => (
+                                            <div 
+                                                key={student.id} 
+                                                className={"grid grid-cols-12 gap-3 items-center p-3 rounded-xl border transition-all " + (
+                                                    student.isEmpty ? "bg-black/5 border-transparent opacity-50" : 
+                                                    student.status !== "正常" ? "bg-[#FDF0EC] border-[#F5C4B5] shadow-sm" : "bg-white border-[#EDE8E0] hover:border-[#D9B8D3]"
+                                                )}
+                                            >
+                                                <div className="col-span-3 text-center font-fraunces text-xl text-[#1A1209]">
+                                                    {student.id.toString().padStart(2, '0')}
+                                                </div>
+                                                
+                                                <div className="col-span-6">
+                                                    <select
+                                                        value={student.status}
+                                                        disabled={student.isEmpty}
+                                                        onChange={(e) => handleStudentChange(student.id, 'status', e.target.value)}
+                                                        className={"w-full font-instrument text-sm rounded-lg border-[#EDE8E0] shadow-sm focus:border-[#D4654A] focus:ring-[#D4654A] disabled:opacity-50 transition-colors px-3 py-2 border " + (
+                                                            student.status !== "正常" && !student.isEmpty ? "text-[#D4654A] font-bold bg-white" : "text-[#4A3F30] bg-white"
+                                                        )}
+                                                    >
+                                                        {LEAVE_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
+                                                    </select>
+                                                </div>
+                                                
+                                                <div className="col-span-3 flex justify-center items-center">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={student.isEmpty}
+                                                        onChange={(e) => handleStudentChange(student.id, 'isEmpty', e.target.checked)}
+                                                        className="w-5 h-5 rounded border-[#EDE8E0] accent-[#D4654A] cursor-pointer shadow-sm"
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="p-6 border-t border-[#EDE8E0] bg-white/50 flex justify-end">
+                                    <button
+                                        onClick={() => setIsModalOpen(false)}
+                                        className="font-instrument text-[15px] font-medium text-white bg-[#1A1209] px-8 py-3 rounded-xl transition-all duration-300 hover:bg-[#4A8B6F] shadow-[0_4px_12px_rgba(26,18,9,0.15)] hover:shadow-[0_6px_16px_rgba(74,139,111,0.25)]"
+                                    >
+                                        儲存設定
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
